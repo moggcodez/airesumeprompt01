@@ -9,7 +9,8 @@ const C = {
 let userStore = [];
 
 async function analyzeResume(resumeText, jobDesc) {
-  const prompt = `You are an expert ATS (Applicant Tracking System) and resume coach.
+  try {
+    const prompt = `You are an expert ATS (Applicant Tracking System) and resume coach.
 Analyze the following resume${jobDesc ? " against the provided job description" : ""}.
 
 RESUME:
@@ -41,18 +42,28 @@ Respond ONLY with a valid JSON object — no markdown fences, no extra text — 
   "topSuggestion":    "<single most important action>"
 }`;
 
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: 1000,
-      messages: [{ role: "user", content: prompt }],
-    }),
-  });
-  const data = await res.json();
-  const raw = data.content?.map(b => b.text || "").join("") || "";
-  return JSON.parse(raw.replace(/```json|```/g, "").trim());
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true",
+      },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{ role: "user", content: prompt }],
+      }),
+    });
+
+    const data = await res.json();
+    const raw = data.content?.map(b => b.text || "").join("") || "";
+    return JSON.parse(raw.replace(/```json|```/g, "").trim());
+
+  } catch (err) {
+    console.error("API Error:", err);
+    throw err;
+  }
 }
 
 function ScoreRing({ score, size = 120, label }) {
